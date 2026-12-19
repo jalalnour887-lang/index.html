@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Our Little Story — N &amp; H</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-beige: #f5efe6;
+      --bg-warm: #ede3d5;
+      --bg-cream: #faf6f0;
+      --burgundy: #5b1928;
+      --burgundy-light: #7c2a3c;
+      --burgundy-soft: rgba(91, 25, 40, 0.12);
+      --navy: #1c2e4a;
+      --gold: #c9a24b;
+      --text-dark: #3d1820;
+      --shadow-soft: 0 18px 50px rgba(91, 25, 40, 0.12);
+      --transition-cine: 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #faf6f0 0%, #f5efe6 55%, #e8dccb 100%);
+      color: var(--burgundy);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .film-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background: radial-gradient(circle at center, transparent 58%, rgba(61, 24, 32, 0.14) 100%);
+    }
+
+    .letterbox-bar {
+      position: fixed; left: 0; right: 0; height: 18px;
+      background: rgba(52, 14, 22, 0.92); z-index: 40; pointer-events: none;
+    }
+    .letterbox-top { top: 0; }
+    .letterbox-bottom { bottom: 0; }
+
+    #fireworksCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 6;
+    }
+
+    #stage { position: relative; width: 100%; height: 100%; z-index: 10; }
+
+    .scene {
+      position: absolute; inset: 0; padding: 28px 5vw 76px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transform: translateY(18px) scale(0.99);
+      transition: opacity var(--transition-cine), transform var(--transition-cine), visibility var(--transition-cine);
+      overflow-y: auto;
+    }
+
+    .scene.active { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+    .chapter-tag {
+      font-family: 'Montserrat', sans-serif; font-size: 0.7rem;
+      letter-spacing: 0.34em; text-transform: uppercase;
+      color: var(--gold); font-weight: 600; margin-bottom: 6px;
+    }
+
+    .scene-title {
+      font-size: clamp(1.85rem, 4vw, 3.2rem); font-weight: 600;
+      letter-spacing: 0.03em; color: var(--burgundy); text-align: center;
+      line-height: 1.1; margin-bottom: 8px;
+    }
+
+    .scene-date {
+      font-family: 'Montserrat', sans-serif; font-size: 0.8rem;
+      letter-spacing: 0.35em; color: var(--burgundy-light); margin-bottom: 10px;
+    }
+
+    .narration {
+      max-width: 760px; text-align: center;
+      font-size: clamp(1.05rem, 1.65vw, 1.32rem); line-height: 1.55;
+      color: var(--text-dark); font-weight: 500;
+    }
+    .narration p { margin-bottom: 6px; }
+
+    .quote-highlight {
+      margin-top: 10px; font-style: italic; font-size: clamp(1.08rem, 1.8vw, 1.38rem);
+      color: var(--burgundy); font-weight: 600;
+      border-top: 1px solid rgba(201, 162, 75, 0.45);
+      border-bottom: 1px solid rgba(201, 162, 75, 0.45);
+      padding: 8px 20px; display: inline-block;
+    }
+
+    .btn-cine {
+      font-family: 'Montserrat', sans-serif; font-size: 0.76rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      background: var(--burgundy); color: var(--bg-cream);
+      border: 1px solid var(--gold); padding: 10px 26px; border-radius: 999px;
+      cursor: pointer; transition: all 0.35s ease;
+      box-shadow: 0 8px 24px rgba(91, 25, 40, 0.22);
+    }
+    .btn-cine:hover { background: var(--burgundy-light); transform: translateY(-2px); }
+    .btn-cine.outline { background: transparent; color: var(--burgundy); border: 1px solid var(--burgundy); box-shadow: none; }
+    .btn-cine.outline:hover { background: var(--burgundy-soft); }
+
+    .opening-title-overlay {
+      text-align: center;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+      pointer-events: none;
+      margin-bottom: 6px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .opening-title-overlay.show { opacity: 1; transform: translateY(0); }
+
+    .opening-stage {
+      position: relative; width: min(1100px, 96vw); height: clamp(210px, 34vh, 290px);
+      margin: 4px 0 10px; border-bottom: 1.5px solid rgba(91, 25, 40, 0.16); overflow: hidden;
+    }
+
+    .family-group {
+      position: absolute; bottom: 8px; width: 220px; height: 220px;
+      transition: opacity 1.8s ease, transform 1.8s ease;
+    }
+    .family-left { left: 2%; }
+    .family-right { right: 2%; }
+    .family-group.fade-out { opacity: 0; transform: scale(0.95); }
+
+    .family-label {
+      position: absolute; bottom: -2px; left: 50%; transform: translateX(-50%);
+      font-family: 'Montserrat', sans-serif; font-size: 0.65rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--burgundy-light); white-space: nowrap; opacity: 0.75;
+    }
+
+    .actor {
+      position: absolute; bottom: 10px; width: 84px; height: 185px;
+      transition: left 2.8s cubic-bezier(0.35, 0.05, 0.25, 1),
+                  right 2.8s cubic-bezier(0.35, 0.05, 0.25, 1),
+                  transform 0.9s ease;
+      z-index: 4;
+    }
+    .actor-n { left: 16%; }
+    .actor-h { right: 16%; }
+    .actor-n.turn { transform: scaleX(1); }
+    .actor-h.turn { transform: scaleX(-1); }
+    .actor-n.walk-center { left: calc(50% - 68px); }
+    .actor-h.walk-center { right: calc(50% - 68px); }
+    .actor.walking svg { animation: gentleStep 0.65s infinite ease-in-out; }
+
+    @keyframes gentleStep {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .opening-text-seq {
+      min-height: 52px; display: flex; align-items: center; justify-content: center; margin-top: 4px;
+    }
+
+    .split-rooms, .hard-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+      width: min(920px, 94vw); margin: 12px 0;
+    }
+
+    .room-card, .hard-card {
+      background: linear-gradient(180deg, #faf6f0 0%, #eadfce 100%);
+      border: 1px solid rgba(91, 25, 40, 0.16); border-radius: 20px; padding: 14px;
+      box-shadow: var(--shadow-soft); display: flex; flex-direction: column;
+      align-items: center; position: relative; overflow: hidden; min-height: 205px;
+    }
+
+    .room-badge {
+      font-family: 'Montserrat', sans-serif; font-size: 0.68rem;
+      letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--burgundy-light); margin-bottom: 8px;
+    }
+
+    .room-illustration {
+      height: 130px; display: flex; align-items: flex-end; justify-content: center; gap: 14px;
+    }
+
+    .chat-bubble {
+      background: #fff; color: var(--burgundy); border: 1px solid rgba(91, 25, 40, 0.15);
+      border-radius: 14px; padding: 7px 13px; font-family: 'Montserrat', sans-serif;
+      font-size: 0.76rem; margin-top: 8px; box-shadow: 0 6px 16px rgba(91, 25, 40, 0.08);
+    }
+
+    .scene-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+    .mini-pill {
+      font-family: 'Montserrat', sans-serif; font-size: 0.68rem; padding: 6px 14px;
+      border-radius: 999px; border: 1px solid rgba(91, 25, 40, 0.25);
+      background: transparent; color: var(--burgundy); cursor: pointer; transition: all 0.3s ease;
+    }
+    .mini-pill.active, .mini-pill:hover { background: var(--burgundy); color: #fff; }
+
+    .montage-frame {
+      width: min(860px, 92vw);
+      height: 250px;
+      min-height: 250px;
+      flex-shrink: 0;
+      background: linear-gradient(160deg, #faf6f0 0%, #e7d9c7 100%);
+      border: 1px solid rgba(201, 162, 75, 0.45);
+      border-radius: 22px;
+      box-shadow: var(--shadow-soft);
+      position: relative;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .montage-slide {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 16px 24px;
+      opacity: 0; transform: scale(1.03); transition: opacity 1s ease, transform 1.2s ease;
+    }
+    .montage-slide.active { opacity: 1; transform: scale(1); }
+
+    .montage-place { font-size: 1.75rem; font-weight: 600; color: var(--burgundy); margin-bottom: 4px; }
+    .montage-detail { font-family: 'Montserrat', sans-serif; font-size: 0.82rem; color: var(--burgundy-light); margin-bottom: 10px; }
+    .montage-progress { display: flex; gap: 10px; margin-top: 6px; }
+    .m-dot { width: 28px; height: 3px; background: rgba(91, 25, 40, 0.2); border-radius: 4px; }
+    .m-dot.active { background: var(--gold); }
+
+    .status-line {
+      font-family: 'Montserrat', sans-serif; font-size: 0.72rem;
+      letter-spacing: 0.14em; text-transform: uppercase; margin-top: 8px; color: var(--burgundy-light);
+    }
+
+    .msg-undelivered {
+      display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 12px;
+      background: rgba(28, 46, 74, 0.1); color: var(--navy);
+      font-family: 'Montserrat', sans-serif; font-size: 0.75rem;
+    }
+
+    .letter-paper {
+      width: min(760px, 92vw); max-height: 58vh; overflow-y: auto;
+      background: linear-gradient(180deg, #fffdf9 0%, #f8f1e6 100%);
+      border: 1px solid rgba(201, 162, 75, 0.55); border-radius: 12px;
+      padding: 28px 34px; box-shadow: var(--shadow-soft); text-align: left;
+      font-size: 1.12rem; line-height: 1.7; color: var(--text-dark); margin-top: 8px;
+    }
+    .letter-paper p { margin-bottom: 12px; }
+    .letter-paper .sig { margin-top: 16px; font-weight: 600; color: var(--burgundy); font-size: 1.25rem; }
+
+    .promise-list { list-style: none; margin: 14px 0; text-align: center; }
+    .promise-list li {
+      font-size: clamp(1.3rem, 2.3vw, 1.85rem); color: var(--burgundy); margin: 6px 0;
+      opacity: 0; transform: translateY(14px); transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .promise-list li.show { opacity: 1; transform: translateY(0); }
+
+    .sunset-stage {
+      width: min(880px, 92vw); height: clamp(200px, 34vh, 280px); border-radius: 24px;
+      background: linear-gradient(180deg, #f3d5a5 0%, #e7a97e 48%, #c97f68 78%, #6d3138 100%);
+      position: relative; overflow: hidden; box-shadow: var(--shadow-soft);
+      margin: 10px 0 14px; display: flex; align-items: flex-end; justify-content: center;
+    }
+
+    .sun-orb {
+      position: absolute; bottom: 22%; left: 50%; transform: translateX(-50%);
+      width: 108px; height: 108px; border-radius: 50%;
+      background: radial-gradient(circle, #fff5d6 0%, #f7cb78 58%, rgba(247, 203, 120, 0) 100%);
+      box-shadow: 0 0 60px rgba(255, 224, 150, 0.75);
+    }
+
+    .sunset-couple { position: relative; z-index: 3; margin-bottom: 12px; animation: sunsetWalk 6s ease-in-out infinite alternate; }
+    @keyframes sunsetWalk {
+      0% { transform: scale(1) translateY(0); }
+      100% { transform: scale(0.88) translateY(-10px); }
+    }
+
+    .monogram-end { font-size: 2.1rem; letter-spacing: 0.25em; color: var(--burgundy); font-weight: 600; margin-top: 6px; }
+
+    .cine-nav {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 16px;
+      background: rgba(250, 246, 240, 0.88); backdrop-filter: blur(8px);
+      border: 1px solid rgba(91, 25, 40, 0.16); padding: 8px 18px; border-radius: 999px;
+      z-index: 35; box-shadow: 0 10px 30px rgba(91, 25, 40, 0.1);
+    }
+
+    .nav-btn {
+      font-family: 'Montserrat', sans-serif; font-size: 0.72rem; letter-spacing: 0.14em;
+      text-transform: uppercase; background: transparent; border: none; color: var(--burgundy);
+      cursor: pointer; padding: 4px 10px; font-weight: 600;
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .nav-dots { display: flex; gap: 8px; align-items: center; }
+    .nav-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: rgba(91, 25, 40, 0.22);
+      border: none; cursor: pointer; transition: all 0.3s ease;
+    }
+    .nav-dot.active { background: var(--burgundy); transform: scale(1.25); box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.35); }
+
+    @media (max-width: 720px) {
+      .split-rooms, .hard-grid { grid-template-columns: 1fr; gap: 12px; }
+      .family-group { width: 145px; height: 150px; }
+      .actor { width: 64px; height: 145px; }
+      .actor-n.walk-center { left: calc(50% - 54px); }
+      .actor-h.walk-center { right: calc(50% - 54px); }
+      .letter-paper { padding: 20px 22px; font-size: 1.02rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="letterbox-bar letterbox-top"></div>
+  <div class="letterbox-bar letterbox-bottom"></div>
+  <div class="film-vignette"></div>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <main id="stage">
+    <section class="scene active" data-scene="0">
+      <div class="opening-title-overlay" id="openingTitle">
+        <div class="chapter-tag">A Cinematic Story</div>
+        <h1 class="scene-title" style="margin-bottom:4px;">Our Little Story</h1>
+        <div class="scene-date" style="margin-bottom:0;">Chapter One &nbsp;·&nbsp; 10 · JULY · 2026</div>
+      </div>
+
+      <div class="opening-stage">
+        <div class="family-group family-left" id="familyLeft">
+          <div id="familyLeftSvg"></div>
+          <div class="family-label">N's Family</div>
+        </div>
+        <div class="family-group family-right" id="familyRight">
+          <div id="familyRightSvg"></div>
+          <div class="family-label">H's Family</div>
+        </div>
+        <div class="actor actor-n" id="actorN"></div>
+        <div class="actor actor-h" id="actorH"></div>
+      </div>
+
+      <div class="narration opening-text-seq" id="openingNarration">
+        <p>Every story has a beginning. Press play to step into ours.</p>
+      </div>
+      <div style="display:flex; gap:12px; margin-top:6px;">
+        <button class="btn-cine" id="playOpeningBtn">Begin Our Story</button>
+        <button class="btn-cine outline" id="replayOpeningBtn" style="display:none;">Replay Scene</button>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="1">
+      <div class="chapter-tag">Chapter One &nbsp;·&nbsp; 10 · JULY · 2026</div>
+      <h2 class="scene-title">Before Everything Began</h2>
+      <div id="ch1Characters" style="display:flex; gap:36px; margin:12px 0; align-items:flex-end;"></div>
+      <div class="narration">
+        <p>Before all the memories, the late-night conversations, and the little adventures, there was simply us.</p>
+        <p>We were family, we knew each other, and we had crossed paths countless times.</p>
+        <p>But back then, we didn't know that one day, our bond would become something so special.</p>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="2">
+      <div class="chapter-tag">Chapter Two</div>
+      <h2 class="scene-title">Getting Closer</h2>
+      <div class="scene-tabs" id="ch2Tabs">
+        <button class="mini-pill active" data-moment="0">Waking Up</button>
+        <button class="mini-pill" data-moment="1">Studying</button>
+        <button class="mini-pill" data-moment="2">The Closed Door</button>
+        <button class="mini-pill" data-moment="3">Cooking &amp; Talking</button>
+      </div>
+      <div class="split-rooms">
+        <div class="room-card">
+          <div class="room-badge" id="ch2LeftLabel">N · Morning</div>
+          <div class="room-illustration" id="ch2LeftArt"></div>
+          <div class="chat-bubble" id="ch2LeftMsg">"Good morning! Did you sleep well?"</div>
+        </div>
+        <div class="room-card">
+          <div class="room-badge" id="ch2RightLabel">H · Morning</div>
+          <div class="room-illustration" id="ch2RightArt"></div>
+          <div class="chat-bubble" id="ch2RightMsg">"Good morning! First message I checked."</div>
+        </div>
+      </div>
+      <div class="narration">
+        <p>Good morning messages became a habit. Little conversations turned into long ones. We started sharing the smallest details of our days.</p>
+        <div class="quote-highlight">“Somehow, talking to each other became part of our everyday routine.”</div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="3">
+      <div class="chapter-tag">Chapter Three</div>
+      <h2 class="scene-title">Our Little Adventures</h2>
+      <div class="montage-frame">
+        <div class="montage-slide active">
+          <div class="montage-place">City Centre Almaza</div>
+          <div class="montage-detail">Chocolate · Hot Chocolate · Ice Cream</div>
+          <div id="mArt0"></div>
+        </div>
+        <div class="montage-slide">
+          <div class="montage-place">Zamalek</div>
+          <div class="montage-detail">Quiet walks side by side</div>
+          <div id="mArt1"></div>
+        </div>
+        <div class="montage-slide">
+          <div class="montage-place">Downtown Cairo</div>
+          <div class="montage-detail">Wandering the streets &amp; collecting memories</div>
+          <div id="mArt2"></div>
+        </div>
+        <div class="montage-slide">
+          <div class="montage-place">The Cinema</div>
+          <div class="montage-detail">A quiet movie night, leaning together</div>
+          <div id="mArt3"></div>
+        </div>
+      </div>
+      <div class="montage-progress" id="montageDots">
+        <div class="m-dot active"></div><div class="m-dot"></div><div class="m-dot"></div><div class="m-dot"></div>
+      </div>
+      <div class="narration" style="margin-top:8px;">
+        <p>From chocolate and hot chocolate to ice cream and spontaneous walks, we started collecting moments everywhere we went.</p>
+        <div class="quote-highlight">“It was never about where we went. It was always about who I was with.”</div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="4">
+      <div class="chapter-tag">Chapter Four</div>
+      <h2 class="scene-title">The Hard Days</h2>
+      <div class="hard-grid">
+        <div class="hard-card">
+          <div class="room-badge">N · Late Night</div>
+          <div id="ch4NArt" style="height:125px; display:flex; align-items:flex-end; justify-content:center;"></div>
+          <div class="msg-undelivered">Message sent · Not delivered</div>
+          <div class="status-line">Awake, thinking &amp; wishing he had done better</div>
+        </div>
+        <div class="hard-card">
+          <div class="room-badge">H · Silence</div>
+          <div id="ch4HArt" style="height:125px; display:flex; align-items:flex-end; justify-content:center;"></div>
+          <div class="msg-undelivered">Phone turned off · Next morning</div>
+          <div class="status-line">Seeing the messages waiting the next day</div>
+        </div>
+      </div>
+      <div class="narration">
+        <p>There were misunderstandings, words we wished we had said differently, and moments when silence felt heavier than words.</p>
+        <div class="quote-highlight">“Sometimes, the people we love the most are the ones we accidentally hurt.”</div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="5">
+      <div class="chapter-tag">Chapter Five</div>
+      <h2 class="scene-title">A Message From N</h2>
+      <div class="letter-paper">
+        <p><strong>Dear H,</strong></p>
+        <p>I don't really know where to begin, because there are so many things I wish I had said earlier.</p>
+        <p>I know I made mistakes. There were times when I didn't appreciate your presence the way I should have. Times when I didn't understand your feelings, and times when I could have been a better person to you.</p>
+        <p>Looking back, I wish I had noticed sooner how much love and care you were giving me.</p>
+        <p>I never want you to feel that your presence is ordinary, because it isn't.</p>
+        <p>I don't want to make promises just to make things sound better. I want my actions to speak for me.</p>
+        <p>I want to listen more, understand you better, respect your feelings, and become someone you can always feel comfortable relying on.</p>
+        <p>Thank you for being part of my life. Thank you for every little moment, every conversation, every laugh, and even the memories that taught me something.</p>
+        <p>You mean more to me than I sometimes know how to explain.</p>
+        <p>And if there's one thing I hope you remember, it's that I never want to take your presence for granted again.</p>
+        <div class="sig">With love,<br />N.</div>
+      </div>
+    </section>
+
+    <section class="scene" data-scene="6">
+      <div class="chapter-tag">Chapter Six</div>
+      <h2 class="scene-title">Our Promise</h2>
+      <ul class="promise-list" id="promiseList">
+        <li>More laughter.</li><li>More memories.</li><li>More adventures.</li>
+        <li>More understanding.</li><li>More patience.</li><li>More love and appreciation.</li>
+      </ul>
+      <div class="quote-highlight">“I don’t want to just tell you that things will be different. I want to show you.”</div>
+    </section>
+
+    <section class="scene" data-scene="7">
+      <div class="chapter-tag">Chapter Seven</div>
+      <h2 class="scene-title">To Be Continued…</h2>
+      <div class="sunset-stage">
+        <div class="sun-orb"></div>
+        <div class="sunset-couple" id="sunsetCouple"></div>
+      </div>
+      <div class="narration">
+        <p>And after everything, there are still so many places to visit, so many stories to tell, and so many memories waiting to happen.</p>
+        <p><strong>Our story isn't over. We're just getting started.</strong></p>
+      </div>
+      <div class="monogram-end">N &amp; H</div>
+      <div class="scene-date" style="margin-bottom:0;">10.7.2026</div>
+    </section>
+  </main>
+
+  <nav class="cine-nav" aria-label="Chapter navigation">
+    <button class="nav-btn" id="prevBtn">Prev</button>
+    <div class="nav-dots" id="navDots"></div>
+    <button class="nav-btn" id="nextBtn">Next</button>
+  </nav>
+
+  <script>
+    function makePersonSVG({ role = 'n', outfit = '#1c2e4a', hair = '#261c17', skin = '#f3d7c6', scale = 1, holdingPhone = false, tired = false, height = 210 }) {
+      const isFemale = role === 'h' || role === 'mom' || role === 'sister';
+      const isChild = role === 'kid' || role === 'sister' || role === 'brother';
+      const h = isChild ? height * 0.78 : height;
+      return `
+      <svg viewBox="0 0 100 220" width="${Math.round(94 * scale)}" height="${Math.round(h * scale)}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+        <defs>
+          <linearGradient id="skin-${role}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${skin}" /><stop offset="100%" stop-color="#e4bfa9" />
+          </linearGradient>
+        </defs>
+        ${isFemale ? `<path d="M27,46 C22,74 20,104 28,124 C34,118 35,98 35,80 L65,80 C65,98 66,118 72,124 C80,104 78,74 73,46 Z" fill="${hair}"/>` : ''}
+        <path d="M38,142 L35,204 C35,209 42,209 44,204 L49,144 Z" fill="${isFemale ? '#3a2328' : '#182230'}"/>
+        <path d="M51,144 L56,204 C58,209 65,209 65,204 L62,142 Z" fill="${isFemale ? '#3a2328' : '#182230'}"/>
+        <ellipse cx="38" cy="208" rx="9" ry="4" fill="#2b1e1b"/><ellipse cx="62" cy="208" rx="9" ry="4" fill="#2b1e1b"/>
+        ${isFemale
+          ? `<path d="M32,74 C30,96 26,128 24,158 C38,164 62,164 76,158 C74,128 70,96 68,74 C60,68 40,68 32,74 Z" fill="${outfit}"/>`
+          : `<path d="M28,74 C27,98 28,126 30,148 L70,148 C72,126 73,98 72,74 C62,67 38,67 28,74 Z" fill="${outfit}"/><path d="M44,72 L50,88 L56,72" fill="#f6f1ea"/>`
+        }
+        <path d="M30,78 C22,98 20,116 26,130" stroke="${outfit}" stroke-width="11" stroke-linecap="round" fill="none"/>
+        <path d="M70,78 C78,98 80,116 ${holdingPhone ? '66,118' : '74,130'}" stroke="${outfit}" stroke-width="11" stroke-linecap="round" fill="none"/>
+        ${holdingPhone ? `<rect x="60" y="106" width="11" height="19" rx="2" fill="#1a1a1d" stroke="#c9a24b" stroke-width="1"/>` : ''}
+        <rect x="44" y="59" width="12" height="14" rx="4" fill="url(#skin-${role})"/>
+        <ellipse cx="50" cy="44" rx="18" ry="21" fill="url(#skin-${role})"/>
+        ${isFemale
+          ? `<path d="M31,42 C32,20 68,20 69,42 C64,30 48,28 31,42 Z" fill="${hair}"/>`
+          : `<path d="M31,40 C30,19 70,19 69,40 C66,30 56,26 42,30 C35,32 32,36 31,40 Z" fill="${hair}"/>`
+        }
+        <circle cx="43" cy="45" r="${tired ? 1.4 : 1.9}" fill="#2b1e1b"/>
+        <circle cx="57" cy="45" r="${tired ? 1.4 : 1.9}" fill="#2b1e1b"/>
+        ${tired
+          ? `<path d="M44,54 Q50,51 56,54" stroke="#8a5a52" stroke-width="1.4" fill="none"/>`
+          : `<path d="M44,53 Q50,58 56,53" stroke="#8a5a52" stroke-width="1.5" fill="none" stroke-linecap="round"/>`
+        }
+      </svg>`;
+    }
+
+    document.getElementById('familyLeftSvg').innerHTML = `
+      <div style="position:relative; width:100%; height:100%;">
+        <div style="position:absolute; left:8px; bottom:18px; z-index:2;">${makePersonSVG({ role:'dad', outfit:'#464c56', hair:'#302a27', scale:0.74 })}</div>
+        <div style="position:absolute; left:54px; bottom:26px; z-index:1;">${makePersonSVG({ role:'mom', outfit:'#7e5a54', hair:'#33241d', scale:0.7 })}</div>
+        <div style="position:absolute; left:98px; bottom:12px; z-index:3;">${makePersonSVG({ role:'brother', outfit:'#3d5169', hair:'#2a201b', scale:0.64 })}</div>
+        <div style="position:absolute; left:136px; bottom:14px; z-index:2;">${makePersonSVG({ role:'brother', outfit:'#596573', hair:'#2f231e', scale:0.6 })}</div>
+      </div>`;
+
+    document.getElementById('familyRightSvg').innerHTML = `
+      <div style="position:relative; width:100%; height:100%;">
+        <div style="position:absolute; right:10px; bottom:18px; z-index:2;">${makePersonSVG({ role:'dad', outfit:'#50423b', hair:'#2e241f', scale:0.74 })}</div>
+        <div style="position:absolute; right:58px; bottom:26px; z-index:1;">${makePersonSVG({ role:'mom', outfit:'#6e4950', hair:'#2c1c18', scale:0.7 })}</div>
+        <div style="position:absolute; right:102px; bottom:12px; z-index:3;">${makePersonSVG({ role:'sister', outfit:'#9d6571', hair:'#2d1e19', scale:0.62 })}</div>
+        <div style="position:absolute; right:142px; bottom:10px; z-index:2;">${makePersonSVG({ role:'kid', outfit:'#5d6f7e', hair:'#2f221d', scale:0.58 })}</div>
+      </div>`;
+
+    document.getElementById('actorN').innerHTML = makePersonSVG({ role:'n', outfit:'#1c2e4a', hair:'#231a16', scale:0.86 });
+    document.getElementById('actorH').innerHTML = makePersonSVG({ role:'h', outfit:'#6e1d31', hair:'#2a1a15', scale:0.83 });
+    document.getElementById('ch1Characters').innerHTML = makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.68 }) + makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.65 });
+
+    const ch2Moments = [
+      { lLabel: 'N · Morning', rLabel: 'H · Morning', lMsg: '"Good morning! Did you sleep well?"', rMsg: '"Good morning! First message I checked."',
+        lArt: makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.64, holdingPhone:true }), rArt: makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.61, holdingPhone:true }) },
+      { lLabel: 'N · Studying', rLabel: 'H · Studying', lMsg: '"Let’s take a 5-minute break and talk."', rMsg: '"Same, I needed to hear from you."',
+        lArt: makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.64, holdingPhone:true }), rArt: makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.61, holdingPhone:true }) },
+      { lLabel: 'N · Closed Door', rLabel: 'H · Laughing', lMsg: '"Texting you from behind the closed door!"', rMsg: '"You never stop texting even for a minute."',
+        lArt: `<div style="width:72px;height:118px;background:#cbb8a3;border:3px solid #7d6752;border-radius:6px 6px 0 0;position:relative;"><div style="width:8px;height:8px;border-radius:50%;background:#c9a24b;position:absolute;right:10px;top:58px;"></div></div>`,
+        rArt: makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.61, holdingPhone:true }) },
+      { lLabel: 'N · Listening', rLabel: 'H · Cooking', lMsg: '"Save me a bite of what you’re making."', rMsg: '"Cooking with one hand and texting with the other!"',
+        lArt: makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.64, holdingPhone:true }), rArt: makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.61, holdingPhone:true }) }
+    ];
+
+    function renderCh2(idx) {
+      const m = ch2Moments[idx];
+      document.getElementById('ch2LeftLabel').textContent = m.lLabel;
+      document.getElementById('ch2RightLabel').textContent = m.rLabel;
+      document.getElementById('ch2LeftMsg').textContent = m.lMsg;
+      document.getElementById('ch2RightMsg').textContent = m.rMsg;
+      document.getElementById('ch2LeftArt').innerHTML = m.lArt;
+      document.getElementById('ch2RightArt').innerHTML = m.rArt;
+      document.querySelectorAll('#ch2Tabs .mini-pill').forEach((b, i) => b.classList.toggle('active', i === idx));
+    }
+    renderCh2(0);
+    document.querySelectorAll('#ch2Tabs .mini-pill').forEach(btn => btn.addEventListener('click', () => renderCh2(Number(btn.dataset.moment))));
+
+    document.getElementById('mArt0').innerHTML = `<div style="display:flex;gap:14px;align-items:flex-end;">${makePersonSVG({role:'n',outfit:'#1c2e4a',scale:0.62})}<div style="font-size:2rem;color:#5b1928;">☕ 🍦</div>${makePersonSVG({role:'h',outfit:'#6e1d31',scale:0.6})}</div>`;
+    document.getElementById('mArt1').innerHTML = `<div style="display:flex;gap:10px;align-items:flex-end;">${makePersonSVG({role:'n',outfit:'#1c2e4a',scale:0.64})}${makePersonSVG({role:'h',outfit:'#6e1d31',scale:0.62})}</div>`;
+    document.getElementById('mArt2').innerHTML = `<div style="display:flex;gap:12px;align-items:flex-end;">${makePersonSVG({role:'n',outfit:'#1c2e4a',scale:0.62})}${makePersonSVG({role:'h',outfit:'#6e1d31',scale:0.6})}</div>`;
+    document.getElementById('mArt3').innerHTML = `<div style="display:flex;gap:2px;align-items:flex-end;transform:rotate(-2deg);">${makePersonSVG({role:'n',outfit:'#1c2e4a',scale:0.62})}${makePersonSVG({role:'h',outfit:'#6e1d31',scale:0.6})}</div>`;
+    document.getElementById('ch4NArt').innerHTML = makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.6, holdingPhone:true, tired:true });
+    document.getElementById('ch4HArt').innerHTML = makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.58, tired:true });
+    document.getElementById('sunsetCouple').innerHTML = `<div style="display:flex;gap:4px;align-items:flex-end;filter:drop-shadow(0 8px 16px rgba(0,0,0,0.25));">${makePersonSVG({ role:'n', outfit:'#1c2e4a', scale:0.74 })}${makePersonSVG({ role:'h', outfit:'#6e1d31', scale:0.71 })}</div>`;
+
+    const canvas = document.getElementById('fireworksCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [], fireworksActive = false;
+    function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnGoldenBurst(x, y) {
+      for (let i = 0; i < 42; i++) {
+        const angle = (Math.PI * 2 * i) / 42 + (Math.random() - 0.5) * 0.25;
+        const speed = 1.2 + Math.random() * 2.8;
+        particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 0.4, alpha: 1, size: 1.5 + Math.random() * 2.2, color: Math.random() > 0.35 ? '#d8b45c' : '#fff0be' });
+      }
+    }
+
+    function animateFireworks() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (fireworksActive && Math.random() < 0.035) spawnGoldenBurst(canvas.width * (0.2 + Math.random() * 0.6), canvas.height * (0.14 + Math.random() * 0.32));
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.025; p.alpha -= 0.012;
+        if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+        ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+      requestAnimationFrame(animateFireworks);
+    }
+    animateFireworks();
+
+    let openingTimers = [];
+    function clearOpeningTimers() { openingTimers.forEach(t => clearTimeout(t)); openingTimers = []; }
+    function resetOpening() {
+      clearOpeningTimers(); fireworksActive = false;
+      document.getElementById('familyLeft').classList.remove('fade-out');
+      document.getElementById('familyRight').classList.remove('fade-out');
+      const n = document.getElementById('actorN'), h = document.getElementById('actorH');
+      n.classList.remove('turn', 'walk-center', 'walking'); h.classList.remove('turn', 'walk-center', 'walking');
+      document.getElementById('openingTitle').classList.remove('show');
+      document.getElementById('openingNarration').innerHTML = `<p>Every story has a beginning. Press play to step into ours.</p>`;
+      document.getElementById('playOpeningBtn').style.display = 'inline-block';
+      document.getElementById('replayOpeningBtn').style.display = 'none';
+    }
+    function runOpening() {
+      clearOpeningTimers();
+      document.getElementById('playOpeningBtn').style.display = 'none';
+      document.getElementById('replayOpeningBtn').style.display = 'inline-block';
+      const n = document.getElementById('actorN'), h = document.getElementById('actorH'), textBox = document.getElementById('openingNarration');
+      textBox.innerHTML = `<p>Some stories begin with a simple hello, while others begin long before we even realize it.</p>`;
+      openingTimers.push(setTimeout(() => { n.classList.add('turn'); h.classList.add('turn'); }, 900));
+      openingTimers.push(setTimeout(() => {
+        n.classList.add('walking', 'walk-center'); h.classList.add('walking', 'walk-center');
+        textBox.innerHTML = `<p>We were already family. We already knew each other's names, but we had no idea how important we would become in each other's lives.</p>`;
+      }, 1700));
+      openingTimers.push(setTimeout(() => {
+        n.classList.remove('walking'); h.classList.remove('walking');
+        document.getElementById('familyLeft').classList.add('fade-out'); document.getElementById('familyRight').classList.add('fade-out');
+      }, 4500));
+      openingTimers.push(setTimeout(() => {
+        fireworksActive = true; spawnGoldenBurst(canvas.width * 0.5, canvas.height * 0.24);
+        document.getElementById('openingTitle').classList.add('show');
+        textBox.innerHTML = `<p>And then came July 10, 2026. A day that quietly changed everything.</p>`;
+      }, 5200));
+    }
+    document.getElementById('playOpeningBtn').addEventListener('click', runOpening);
+    document.getElementById('replayOpeningBtn').addEventListener('click', () => { resetOpening(); setTimeout(runOpening, 120); });
+
+    const scenes = Array.from(document.querySelectorAll('.scene')), navDots = document.getElementById('navDots'), prevBtn = document.getElementById('prevBtn'), nextBtn = document.getElementById('nextBtn');
+    let currentScene = 0, montageInterval = null, promiseTimers = [];
+    scenes.forEach((_, idx) => {
+      const dot = document.createElement('button');
+      dot.className = 'nav-dot' + (idx === 0 ? ' active' : '');
+      dot.addEventListener('click', () => goToScene(idx));
+      navDots.appendChild(dot);
+    });
+    function startMontage() {
+      stopMontage();
+      const slides = document.querySelectorAll('.montage-slide'), dots = document.querySelectorAll('#montageDots .m-dot');
+      let mIdx = 0;
+      montageInterval = setInterval(() => {
+        slides[mIdx].classList.remove('active'); dots[mIdx].classList.remove('active');
+        mIdx = (mIdx + 1) % slides.length;
+        slides[mIdx].classList.add('active'); dots[mIdx].classList.add('active');
+      }, 3600);
+    }
+    function stopMontage() { if (montageInterval) { clearInterval(montageInterval); montageInterval = null; } }
+    function runPromises() {
+      promiseTimers.forEach(t => clearTimeout(t)); promiseTimers = [];
+      const items = document.querySelectorAll('#promiseList li');
+      items.forEach(li => li.classList.remove('show'));
+      items.forEach((li, idx) => promiseTimers.push(setTimeout(() => li.classList.add('show'), 450 + idx * 550)));
+    }
+    function goToScene(idx) {
+      if (idx < 0 || idx >= scenes.length) return;
+      scenes[currentScene].classList.remove('active'); navDots.children[currentScene].classList.remove('active');
+      currentScene = idx;
+      scenes[currentScene].classList.add('active'); navDots.children[currentScene].classList.add('active');
+      prevBtn.disabled = currentScene === 0; nextBtn.disabled = currentScene === scenes.length - 1;
+      if (currentScene !== 0) fireworksActive = false;
+      if (currentScene === 3) startMontage(); else stopMontage();
+      if (currentScene === 6) runPromises();
+    }
+    prevBtn.addEventListener('click', () => goToScene(currentScene - 1));
+    nextBtn.addEventListener('click', () => goToScene(currentScene + 1));
+    prevBtn.disabled = true;
+  </script>
+</body>
+</html>
